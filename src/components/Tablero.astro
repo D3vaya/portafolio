@@ -1,0 +1,289 @@
+---
+import { proyectos } from "@/data/proyectos"
+
+// Un tablero de losetas dibujado con líneas: caminos, ciudades rayadas y un meeple
+// por cada sitio en producción.
+// Cada loseta declara sus cuatro bordes (norte, este, sur, oeste): F campo, R camino, C ciudad.
+// El orden de la lista es el orden en que se colocan al cargar la página.
+type Borde = "F" | "R" | "C"
+type Loseta = { c: number; r: number; b: string; monasterio?: boolean; meeple?: string }
+
+const T = 48
+const COLS = 5
+const ROWS = 4
+
+const losetas: Loseta[] = [
+  { c: 2, r: 1, b: "FCFF" },
+  { c: 3, r: 1, b: "CCCC", meeple: "latam" },
+  { c: 1, r: 1, b: "RFRR" },
+  { c: 2, r: 0, b: "FCFR" },
+  { c: 3, r: 0, b: "FFCC" },
+  { c: 1, r: 0, b: "FRRF" },
+  { c: 0, r: 1, b: "FRFF", monasterio: true, meeple: "studio" },
+  { c: 4, r: 1, b: "FFRC" },
+  { c: 1, r: 2, b: "RRFF" },
+  { c: 2, r: 2, b: "FRFR", meeple: "news" },
+  { c: 3, r: 2, b: "CRFR" },
+  { c: 4, r: 2, b: "RFFR" },
+  { c: 0, r: 2, b: "FFCF" },
+  { c: 0, r: 3, b: "CFFF" },
+  { c: 2, r: 3, b: "FFFR", monasterio: true },
+  { c: 1, r: 3, b: "FRFF" },
+]
+
+// Punto medio de cada borde y esquinas, en el orden N, E, S, O
+const MEDIO = [
+  [T / 2, 0],
+  [T, T / 2],
+  [T / 2, T],
+  [0, T / 2],
+]
+const ESQUINA = [
+  [0, 0],
+  [T, 0],
+  [T, T],
+  [0, T],
+]
+const CENTRO = [T / 2, T / 2]
+const pts = (list: number[][]) => list.map((p) => p.join(",")).join(" ")
+
+const lados = (b: string, tipo: Borde) => [...b].flatMap((x, i) => (x === tipo ? [i] : []))
+
+// Camino: con dos bordes es un solo trazo (recta o curva); con uno, tres o cuatro, termina en un cruce
+const m = (i: number) => MEDIO[i].join(" ")
+const camino = (b: string) => {
+  const r = lados(b, "R")
+  if (r.length === 2) return { trazos: [`M${m(r[0])}Q${CENTRO.join(" ")} ${m(r[1])}`], cruce: false }
+  return { trazos: r.map((i) => `M${m(i)}L${CENTRO.join(" ")}`), cruce: r.length > 0 }
+}
+
+// Ciudad: un borde es un trapecio; dos bordes vecinos, un triángulo; los cuatro, la loseta entera.
+// `muro` es solo el lado interior: así las ciudades de losetas vecinas se leen como una sola.
+const hacia = (p: number[], f: number) => [p[0] + (CENTRO[0] - p[0]) * f, p[1] + (CENTRO[1] - p[1]) * f]
+const ciudad = (b: string) => {
+  const c = lados(b, "C")
+  if (c.length === 4) return [{ area: pts(ESQUINA), muro: "" }]
+  if (c.length === 2 && (c[1] - c[0] === 1 || c[1] - c[0] === 3)) {
+    // La esquina compartida y las dos que quedan a cada lado
+    const comun = c[1] - c[0] === 1 ? c[1] : c[0]
+    const a = ESQUINA[(comun + 3) % 4]
+    const z = ESQUINA[(comun + 1) % 4]
+    return [{ area: pts([a, ESQUINA[comun], z]), muro: pts([a, z]) }]
+  }
+  return c.map((i) => {
+    const a = ESQUINA[i]
+    const z = ESQUINA[(i + 1) % 4]
+    const dentro = [hacia(a, 0.62), hacia(z, 0.62)]
+    return { area: pts([a, z, dentro[1], dentro[0]]), muro: pts([a, dentro[0], dentro[1], z]) }
+  })
+}
+
+// Meeple de píxeles, como un solo contorno de 16×16
+const MEEPLE = "4,0 12,0 12,4 16,4 16,8 14,8 14,12 16,12 16,16 10,16 10,12 6,12 6,16 0,16 0,12 2,12 2,8 0,8 0,4 4,4"
+const ANCHO = 16
+
+const piezas = losetas.map((l, i) => ({ ...l, i, x: l.c * T, y: l.r * T, camino: camino(l.b), ciudad: ciudad(l.b) }))
+const marcas = piezas.filter((p) => p.meeple)
+// Las casillas sin loseta se marcan con línea punteada: el tablero sigue abierto
+const huecos = Array.from({ length: COLS * ROWS }, (_, k) => ({ c: k % COLS, r: Math.floor(k / COLS) })).filter(
+  (h) => !losetas.some((l) => l.c === h.c && l.r === h.r),
+)
+const M = 8
+---
+
+<figure class="tablero">
+  <svg viewBox={`${-M} ${-M} ${COLS * T + M * 2} ${ROWS * T + M * 2}`} aria-hidden="true">
+    <defs>
+      <pattern id="rayado" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="5" />
+      </pattern>
+      {/* Lo que va dentro de una loseta se recorta a su borde redondeado */}
+      <clipPath id="borde-loseta">
+        <rect x="1.25" y="1.25" width={T - 2.5} height={T - 2.5} rx="5" />
+      </clipPath>
+    </defs>
+    {huecos.map((h) => <rect class="hueco" x={h.c * T + 1.25} y={h.r * T + 1.25} width={T - 2.5} height={T - 2.5} rx="5" />)}
+    {
+      piezas.map((p) => (
+        <g class="loseta" style={`--i:${p.i}`} transform={`translate(${p.x} ${p.y})`}>
+          <rect class="base" x="1.25" y="1.25" width={T - 2.5} height={T - 2.5} rx="5" />
+          <g clip-path="url(#borde-loseta)">
+            {p.ciudad.map((c) => (
+              <>
+                <polygon class="ciudad" points={c.area} />
+                {c.muro && <polyline class="muro" points={c.muro} />}
+              </>
+            ))}
+            {p.camino.trazos.map((d) => <path class="via" d={d} />)}
+          </g>
+          {p.camino.cruce && !p.monasterio && <circle class="cruce" cx={T / 2} cy={T / 2} r="4.5" />}
+          {p.monasterio && <rect class="monasterio" x={T / 2 - 9} y={T / 2 - 9} width="18" height="18" rx="4" />}
+        </g>
+      ))
+    }
+    {
+      marcas.map((p, k) => (
+        <g class="marca" style={`--i:${losetas.length + k * 2}`} transform={`translate(${p.x} ${p.y})`}>
+          <polygon class="meeple" points={MEEPLE} transform={`translate(${(T - ANCHO * 0.8) / 2} ${(T - ANCHO * 0.8) / 2 + 1}) scale(0.8)`} />
+          <g transform={`translate(${T / 2} -5)`}>
+            <rect class="etiqueta" x={-(p.meeple!.length * 3.3 + 5)} y="0" width={p.meeple!.length * 6.6 + 10} height="15" rx="7.5" />
+            <text x="0" y="10.6" text-anchor="middle">{p.meeple}</text>
+          </g>
+        </g>
+      ))
+    }
+  </svg>
+  <figcaption>
+    <ul>
+      {
+        proyectos.map((p) => (
+          <li>
+            <span class="chip dato">{p.corto}</span>
+            <a class="dato" href={`#${p.id}`}>{p.dominio}</a>
+            <span class="verbo">para {p.verbo}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </figcaption>
+</figure>
+
+<style>
+  /* Panel con grilla de puntos: la misma placa de las guías */
+  .tablero {
+    border: 1px solid var(--linea);
+    border-radius: var(--radio);
+    background-color: var(--superficie);
+    background-image: radial-gradient(var(--linea) 1px, transparent 1.2px);
+    background-size: 18px 18px;
+    overflow: hidden;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    padding: clamp(0.75rem, 3vw, 1.75rem);
+  }
+
+  .base {
+    fill: var(--relieve);
+    stroke: var(--linea-fuerte);
+    stroke-width: 1;
+  }
+
+  .hueco {
+    fill: none;
+    stroke: var(--linea-fuerte);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+
+  /* Las ciudades se pintan dentro de la loseta, sin tocar el borde redondeado */
+  .ciudad {
+    fill: url(#rayado);
+  }
+
+  pattern line {
+    stroke: var(--tinta-3);
+    stroke-width: 1.6;
+  }
+
+  .muro {
+    fill: none;
+    stroke: var(--tinta-2);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  .via {
+    fill: none;
+    stroke: var(--tinta);
+    stroke-width: 3;
+  }
+
+  .cruce {
+    fill: var(--tinta);
+  }
+
+  .monasterio {
+    fill: var(--relieve);
+    stroke: var(--tinta);
+    stroke-width: 1.75;
+  }
+
+  .meeple {
+    fill: var(--senal);
+    stroke: var(--senal);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  .etiqueta {
+    fill: var(--tinta);
+  }
+
+  text {
+    fill: var(--fondo);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  /* Las losetas se colocan una a una al cargar.
+     Solo se anima la entrada: al terminar, la pieza queda en su estado normal. */
+  .loseta,
+  .marca {
+    animation: colocar 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--i) * 70ms + 200ms);
+  }
+
+  @keyframes colocar {
+    from {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+
+  figcaption {
+    padding: 0.9rem clamp(1rem, 3vw, 1.5rem) 1.1rem;
+    border-top: 1px solid var(--linea);
+    background: var(--superficie);
+  }
+
+  figcaption ul {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  figcaption li {
+    display: grid;
+    grid-template-columns: 4.25rem 1fr;
+    column-gap: 0.75rem;
+    align-items: baseline;
+  }
+
+  .chip {
+    justify-self: start;
+    padding: 0.05rem 0.5rem;
+    border-radius: 1rem;
+    background: var(--tinta);
+    color: var(--fondo);
+    font-weight: 600;
+  }
+
+  .verbo {
+    grid-column: 2;
+    color: var(--tinta-3);
+    font-size: 0.9375rem;
+  }
+
+  @media (min-width: 26rem) {
+    figcaption li {
+      grid-template-columns: 4.25rem auto 1fr;
+    }
+    .verbo {
+      grid-column: 3;
+    }
+  }
+</style>

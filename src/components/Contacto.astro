@@ -1,0 +1,58 @@
+---
+import Seccion from "@/components/Seccion.astro"
+import { basics } from "@cv"
+
+const perfil = (red: string) => basics.profiles.find((p) => p.network === red)!
+const linkedin = perfil("LinkedIn")
+const github = perfil("GitHub")
+---
+
+<Seccion id="contacto" titulo="Contacto">
+  <p class="intro">
+    ¿Tu producto necesita a alguien que lidere su desarrollo, quieres poner agentes a trabajar con usuarios reales o
+    hablar de alguno de estos proyectos? Escríbeme.
+  </p>
+  <p class="correo"><a href={`mailto:${basics.email}`}>{basics.email}</a></p>
+  <ul class="botones">
+    <li><a class="boton" href={`mailto:${basics.email}`}>Escribir un correo</a></li>
+    <li><a class="boton secundario" href={linkedin.url} rel="me">LinkedIn</a></li>
+    <li><a class="boton secundario" href={github.url} rel="me">GitHub</a></li>
+    <li><a class="boton secundario" href="/cv-juan-carlos-ayala.pdf" download>Descargar CV</a></li>
+  </ul>
+</Seccion>
+
+<style>
+  .intro {
+    max-width: 60ch;
+    margin-top: 1.25rem;
+    color: var(--tinta-2);
+    font-size: var(--t1);
+    line-height: 1.5;
+  }
+
+  .correo {
+    margin-top: clamp(1.5rem, 4vw, 2.5rem);
+    font-family: var(--mono);
+    font-size: clamp(1.25rem, 5.2vw, 3rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+
+  .correo a {
+    text-decoration-thickness: 0.06em;
+    text-underline-offset: 0.16em;
+  }
+
+  .correo a:hover {
+    text-decoration-thickness: 0.06em;
+  }
+
+  .botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: clamp(1.5rem, 4vw, 2.5rem);
+  }
+</style>

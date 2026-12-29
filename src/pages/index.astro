@@ -1,103 +1,194 @@
 ---
 import Layout from "@/layouts/Layout.astro"
-import Hero from "@/components/Hero.astro"
-import Measure from "@/components/Measure.astro"
-import Harness from "@/components/Harness.astro"
-import Contact from "@/components/Contact.astro"
+import Barra from "@/components/Barra.astro"
+import Tablero from "@/components/Tablero.astro"
+import Proyectos from "@/components/Proyectos.astro"
+import IA from "@/components/IA.astro"
+import Trayectoria from "@/components/Trayectoria.astro"
+import Codigo from "@/components/Codigo.astro"
+import Contacto from "@/components/Contacto.astro"
+import Stack from "@/components/Stack.astro"
 import { basics, work } from "@cv"
 import { careerYears } from "@/lib/time"
+import { Image } from "astro:assets"
+import foto from "@/assets/perfil.webp"
 
-const description =
-  `Ingeniero de harnesses para agentes de IA y tech lead con ${careerYears(work)} años en producción. Head of Engineering en Porteria; creador de Monoke y Carcassonne Latam.`
+const years = careerYears(work)
+const actual = work.find((job) => !job.endDate)
+const [nombres, apellidos] = [basics.name.split(" ").slice(0, 2), basics.name.split(" ").slice(2)]
 
-// Cada enlace lleva a la placa y hace la pregunta que corresponde
-const nav = [
-  { href: "#sobre-mi", label: "Perfil" },
-  { href: "#trayectoria", label: "Trayectoria" },
-  { href: "#productos", label: "Productos" },
-  { href: "#stack", label: "Stack" },
-  { href: "#contacto", label: "Contacto" },
-  { href: "https://guias.jcayala.dev", label: "Guías", ext: true },
-]
+const description = `Ingeniero de software con ${years} años en producción, Head of Engineering en Porteria y dedicado a la IA aplicada. Creador de Carcassonne Latam, carca.news y carca.studio.`
 ---
 
-<Layout title={`${basics.name}, AI harness engineer`} description={description}>
-  <a class="skip" href="#contenido">Saltar al contenido</a>
-  <header class="wrap top">
-    <a class="home" href="/">jcayala.dev</a>
-    <nav aria-label="Secciones">
-      <ul>
-        {nav.map((n) => <li class:list={[n.ext && "ext"]}><a href={n.href}>{n.label}</a></li>)}
-      </ul>
-    </nav>
-  </header>
-  <main id="contenido" tabindex="-1">
-    <Hero />
-    <Measure />
-    <Harness />
+<Layout title={`${basics.name}, ingeniero de software e IA aplicada`} description={description}>
+  <a class="salto" href="#proyectos">Saltar a los proyectos</a>
+  <Barra />
+  <main>
+    <div class="wrap portada">
+      <div class="perfil">
+        <div class="quien">
+          <Image
+            src={foto}
+            alt={`${nombres[0]} ${apellidos[0]} con su perro salchicha apoyado en el hombro`}
+            widths={[112, 224, 336]}
+            sizes="7rem"
+            quality={82}
+            loading="eager"
+          />
+          <p class="cargo">
+            <span>{actual ? <>{actual.position} en <a href={actual.url}>{actual.name}</a></> : basics.label}</span>
+            <span class="lugar">Santiago de Chile</span>
+          </p>
+        </div>
+        <h1>
+          <span>{nombres.join(" ")}</span>
+          <span>{apellidos.join(" ")}</span>
+        </h1>
+        <p class="lede">
+          Ingeniero de software con {years} años llevando productos a producción. Hoy trabajo en IA aplicada: diseño lo
+          que rodea al modelo para que un agente sea confiable. Fuera del trabajo construyo y mantengo tres sitios para
+          quienes juegan Carcassonne.
+        </p>
+        <ul class="accion">
+          <li><a class="boton" href="#proyectos">Ver los proyectos</a></li>
+          <li><a class="boton secundario" href="#ia">Cómo trabajo con IA</a></li>
+        </ul>
+      </div>
+      <Tablero />
+    </div>
+    <Proyectos />
+    <IA />
+    <Trayectoria />
+    <Codigo />
+    <Contacto />
   </main>
-  <Contact />
+  <footer class="pie">
+    <div class="wrap">
+      <div class="hecho">
+        <p>Este sitio está hecho con</p>
+        <Stack ids={["astro", "typescript", "css", "vercel", ["claude", "Claude Code"]]} de="Tecnologías de este sitio" />
+      </div>
+      <div>
+        <p>© {new Date().getFullYear()} {basics.name}.</p>
+        <p>Carcassonne es una marca de Hans im Glück. Los logos son de sus dueños.</p>
+      </div>
+    </div>
+  </footer>
 </Layout>
 
 <style>
-  .top {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 1rem;
-    padding-block: 1.25rem;
-    font-size: 0.9375rem;
-  }
-
-  .home {
-    font-family: var(--display);
-    font-weight: 800;
-    font-stretch: 80%;
-    text-decoration: none;
-  }
-
-  .top ul {
-    display: flex;
-    gap: 1.5rem;
-  }
-
-  .top nav a {
-    text-decoration: none;
-  }
-
-  .top nav a:hover {
-    text-decoration: underline;
-    text-decoration-color: var(--senal);
-  }
-
-  .skip {
+  .salto {
     position: absolute;
     left: 1rem;
     top: -4rem;
-    padding: 0.5rem 1rem;
-    background: var(--senal);
-    color: var(--sobre);
     z-index: 10;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    background: var(--senal);
+    color: #15161a;
   }
 
-  .skip:focus {
-    top: 1rem;
+  .salto:focus {
+    top: 0.5rem;
   }
 
-  /* Guías es otro sitio: un separador lo distingue de las secciones de esta página */
-  .top .ext {
-    padding-left: 1.5rem;
-    border-left: 1px solid currentColor;
+  .portada {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(2.5rem, 6vw, 4rem);
+    align-items: center;
+    padding-block: clamp(2.5rem, 8vw, 6rem) clamp(3.5rem, 9vw, 6.5rem);
   }
 
-  @media (max-width: 36rem) {
-    /* En móvil solo queda el enlace a las guías */
-    .top li:not(.ext) {
-      display: none;
+  h1 {
+    font-size: var(--t3);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.065em;
+  }
+
+  h1 span {
+    display: block;
+  }
+
+  /* Cabecera de perfil: la foto y, al lado, el cargo actual */
+  .quien {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    margin-bottom: clamp(1.5rem, 3.5vw, 2.25rem);
+  }
+
+  .quien img {
+    flex: none;
+    width: 7rem;
+    height: 7rem;
+    border: 1px solid var(--linea-fuerte);
+    border-radius: var(--radio);
+    object-fit: cover;
+  }
+
+  .cargo {
+    display: grid;
+    gap: 0.25rem;
+    font-family: var(--mono);
+    font-size: 0.9375rem;
+    letter-spacing: -0.01em;
+  }
+
+  .lugar {
+    color: var(--tinta-3);
+  }
+
+  @media (max-width: 26rem) {
+    .quien img {
+      width: 5.5rem;
+      height: 5.5rem;
     }
-    .top .ext {
-      padding-left: 0;
-      border-left: 0;
+  }
+
+  .lede {
+    max-width: 34em;
+    margin-top: clamp(1.25rem, 3vw, 1.75rem);
+    color: var(--tinta-2);
+    font-size: var(--t1);
+    line-height: 1.5;
+  }
+
+  .accion {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+
+  .pie {
+    padding-block: 1.75rem 2.5rem;
+    border-top: 1px solid var(--linea);
+    color: var(--tinta-3);
+    font-size: var(--t-1);
+  }
+
+  .pie .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.25rem 3rem;
+  }
+
+  .hecho {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  @media (min-width: 62rem) {
+    .portada {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+    /* A dos columnas el nombre tiene menos ancho que la página */
+    h1 {
+      font-size: clamp(2.75rem, 5.3vw, 4.5rem);
     }
   }
 </style>

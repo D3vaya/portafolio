@@ -1,0 +1,41 @@
+---
+// Sección de la página: una línea arriba, el título con su enlace permanente y el contenido.
+interface Props {
+  id: string
+  titulo: string
+}
+
+const { id, titulo } = Astro.props
+---
+
+<section class="seccion" id={id} aria-labelledby={`${id}-titulo`}>
+  <div class="wrap">
+    <h2 id={`${id}-titulo`}>
+      <a class="ancla" href={`#${id}`} aria-label={`Enlace a la sección ${titulo}`}>#</a>
+      {titulo}
+    </h2>
+    <slot />
+  </div>
+</section>
+
+<style>
+  .seccion {
+    padding-block: clamp(3.5rem, 8vw, 6rem);
+    border-top: 1px solid var(--linea);
+  }
+
+  h2 {
+    font-size: var(--t2);
+  }
+
+  .ancla {
+    margin-right: 0.35em;
+    color: var(--tinta-3);
+    font-weight: 400;
+    text-decoration: none;
+  }
+
+  .ancla:hover {
+    color: var(--senal);
+  }
+</style>

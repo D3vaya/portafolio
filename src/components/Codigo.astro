@@ -1,0 +1,131 @@
+---
+import Seccion from "@/components/Seccion.astro"
+import Contribuciones from "@/components/Contribuciones.astro"
+import { basics } from "@cv"
+import { repos, elixir, otrosSitios } from "@/data/repos"
+
+const github = basics.profiles.find((p) => p.network === "GitHub")!
+---
+
+<Seccion id="codigo" titulo="Código abierto">
+  <p class="intro">
+    En <a href={github.url} rel="me">github.com/{github.username}</a> está lo que hago para aprender o porque me hacía
+    falta: una librería publicada en npm, un par de juegos y varios experimentos.
+  </p>
+
+  <Contribuciones />
+
+  <div class="columnas">
+    <div>
+      <h3>Repositorios</h3>
+      <ul class="listado">
+        {
+          repos.map((r) => (
+            <li>
+              <a class="nombre dato" href={r.url}>
+                {r.nombre}
+              </a>
+              <p>
+                {r.resumen}
+                {r.demo && (
+                  <>
+                    {" "}
+                    <a href={r.demo.url}>{r.demo.texto}</a>
+                  </>
+                )}
+              </p>
+            </li>
+          ))
+        }
+        <li>
+          <span class="nombre dato">elixir</span>
+          <p>
+            Ejercicios para aprender Elixir:{" "}
+            {elixir.map((e, i) => [<a href={e.url}>{e.nombre}</a>, i < elixir.length - 1 ? ", " : "."])}
+          </p>
+        </li>
+      </ul>
+    </div>
+
+    <div>
+      <h3>También en línea</h3>
+      <ul class="listado">
+        {
+          otrosSitios.map((s) => (
+            <li>
+              <a class="nombre dato" href={s.url}>
+                {s.nombre}
+              </a>
+              <p>{s.resumen}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</Seccion>
+
+<style>
+  .intro {
+    max-width: 66ch;
+    margin-top: 1.25rem;
+    color: var(--tinta-2);
+    font-size: var(--t1);
+    line-height: 1.5;
+  }
+
+  .columnas {
+    display: grid;
+    gap: 2.5rem clamp(2rem, 6vw, 5rem);
+    margin-top: clamp(2rem, 5vw, 3rem);
+  }
+
+  h3 {
+    color: var(--tinta-3);
+    font-family: var(--sans);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
+
+  .listado {
+    margin-top: 0.75rem;
+    border-top: 1px solid var(--linea);
+    font-size: 0.9375rem;
+  }
+
+  .listado li {
+    display: grid;
+    gap: 0.2rem 1.5rem;
+    padding-block: 0.85rem;
+    border-bottom: 1px solid var(--linea);
+  }
+
+  .nombre {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .listado p {
+    max-width: 60ch;
+    color: var(--tinta-2);
+    line-height: 1.5;
+  }
+
+  @media (min-width: 40rem) {
+    .listado li {
+      grid-template-columns: 11.5rem 1fr;
+      align-items: baseline;
+    }
+  }
+
+  @media (min-width: 62rem) {
+    .columnas {
+      grid-template-columns: 7fr 5fr;
+    }
+    .columnas > div:last-child .listado li {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,381 @@
+---
+import { Image } from "astro:assets"
+import Seccion from "@/components/Seccion.astro"
+import Stack from "@/components/Stack.astro"
+import { proyectos, type Actor } from "@/data/proyectos"
+
+const QUIEN: Record<Actor, string> = { tarea: "Tarea programada", ia: "Editor IA", codigo: "Código" }
+---
+
+<Seccion id="proyectos" titulo="Proyectos en producción">
+  <p class="intro">
+    Los juegos de mesa son uno de mis hobbies, y Carcassonne es al que más horas le dedico. De ahí salieron tres sitios
+    que construyo y mantengo por mi cuenta: un diario que se publica solo, una plataforma para jugar en línea y un libro
+    que se juega. Son sitios separados con una sola base de datos y una sola cuenta: entras en uno y los otros dos ya te
+    conocen.
+  </p>
+
+  <div class="lista">
+    {
+      proyectos.map((p, i) => (
+        <article class="proyecto" id={p.id}>
+          <div class="vista">
+            <a class="captura" href={p.url}>
+              <Image
+                src={p.captura}
+                alt={p.alt}
+                widths={[480, 720, 960, 1440]}
+                sizes="(min-width: 62rem) 38rem, 92vw"
+                quality={80}
+                loading={i === 0 ? "eager" : "lazy"}
+              />
+            </a>
+            {p.cifras && (
+              <div class="cifras">
+                <dl>
+                  {p.cifras.lista.map((c) => (
+                    <div>
+                      <dt>{c.nombre}</dt>
+                      <dd>{c.valor}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p>Cifras de la portada del sitio al {p.cifras.fecha}.</p>
+              </div>
+            )}
+            <div class="hecho">
+              <h4>Hecho con</h4>
+              <Stack ids={p.stack} de={`Tecnologías de ${p.dominio}`} />
+              {p.conecta && (
+                <>
+                  <h4>Se conecta con</h4>
+                  <Stack ids={p.conecta} de={`Servicios que usa ${p.dominio}`} />
+                </>
+              )}
+            </div>
+          </div>
+          <div class="ficha">
+            <p class="estado">En producción</p>
+            <h3>{p.dominio}</h3>
+            <p class="verbo">Para {p.verbo}</p>
+            <p class="resumen">{p.resumen}</p>
+            <dl class="datos">
+              {p.datos.map((d) => (
+                <div>
+                  <dt>{d.nombre}</dt>
+                  <dd>{d.valor}</dd>
+                </div>
+              ))}
+            </dl>
+            <p class="accion">
+              <a class="boton" href={p.url}>
+                Abrir {p.dominio}
+              </a>
+            </p>
+          </div>
+          {p.flujo && (
+            <div class="corrida">
+              <div class="cabecera">
+                <h4>{p.flujo.titulo}</h4>
+                <p class="estado">Corre solo</p>
+              </div>
+              <ol>
+                {p.flujo.pasos.map((paso, n) => (
+                  <li class={paso.quien}>
+                    <span class="n dato" aria-hidden="true">
+                      {n + 1}
+                    </span>
+                    <strong>{paso.nombre}</strong>
+                    <span class="quien">
+                      {QUIEN[paso.quien]}, {paso.cuando}
+                    </span>
+                    <p>{paso.detalle}</p>
+                  </li>
+                ))}
+              </ol>
+              <p class="persona">
+                <strong>Lo único que hace una persona:</strong> {p.flujo.persona}
+              </p>
+            </div>
+          )}
+        </article>
+      ))
+    }
+  </div>
+</Seccion>
+
+<style>
+  .intro {
+    max-width: 66ch;
+    margin-top: 1.25rem;
+    color: var(--tinta-2);
+    font-size: var(--t1);
+    line-height: 1.5;
+  }
+
+  .lista {
+    display: grid;
+    gap: clamp(3rem, 7vw, 4.5rem) clamp(1.5rem, 4vw, 3rem);
+    margin-top: clamp(2.5rem, 6vw, 4rem);
+  }
+
+  .proyecto {
+    display: grid;
+    gap: 1.5rem;
+    align-content: start;
+    scroll-margin-top: calc(var(--barra) + 1.5rem);
+  }
+
+  .vista {
+    display: grid;
+    gap: 1.25rem;
+    align-content: start;
+  }
+
+  .captura {
+    display: block;
+    border: 1px solid var(--linea-fuerte);
+    border-radius: var(--radio);
+    overflow: hidden;
+    transition: border-color 150ms;
+  }
+
+  .captura:hover {
+    border-color: var(--senal);
+  }
+
+  .captura img {
+    width: 100%;
+  }
+
+  h3 {
+    margin-top: 0.9rem;
+    font-size: clamp(1.375rem, 4.6vw, 2rem);
+    overflow-wrap: anywhere;
+  }
+
+  h4 {
+    margin: 0;
+    color: var(--tinta-3);
+    font-family: var(--sans);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
+
+  .hecho {
+    display: grid;
+    gap: 0.6rem;
+    font-size: 0.9375rem;
+  }
+
+  .hecho h4:not(:first-child) {
+    margin-top: 0.75rem;
+  }
+
+  .verbo {
+    margin-top: 0.35rem;
+    color: var(--tinta-3);
+  }
+
+  .resumen {
+    max-width: 60ch;
+    margin-top: 1rem;
+  }
+
+  .datos {
+    margin-top: 1.25rem;
+    border-top: 1px solid var(--linea);
+    font-size: 0.9375rem;
+  }
+
+  .datos div {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    column-gap: 1rem;
+    padding-block: 0.55rem;
+    border-bottom: 1px solid var(--linea);
+  }
+
+  .datos dt {
+    color: var(--tinta-3);
+  }
+
+  .accion {
+    margin-top: 1.5rem;
+  }
+
+  .cifras dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2.5rem;
+  }
+
+  /* En el HTML va primero el nombre; a la vista, primero la cifra */
+  .cifras dl div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+  }
+
+  .cifras dd {
+    color: var(--acento);
+    font-family: var(--mono);
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cifras dt {
+    margin-top: 0.35rem;
+    color: var(--tinta-2);
+    font-size: 0.9375rem;
+  }
+
+  .cifras p {
+    margin-top: 0.6rem;
+    color: var(--tinta-3);
+    font-size: var(--t-1);
+  }
+
+  /* El recorrido automático: una fila por paso, como el registro de una corrida */
+  .corrida {
+    border: 1px solid var(--linea-fuerte);
+    border-radius: var(--radio);
+    background: var(--superficie);
+    overflow: hidden;
+  }
+
+  .cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem 1.5rem;
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid var(--linea-fuerte);
+  }
+
+  .cabecera h4 {
+    color: var(--tinta);
+    font-family: var(--mono);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .corrida li {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr;
+    gap: 0.15rem 0.75rem;
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid var(--linea);
+    font-size: 0.9375rem;
+  }
+
+  .corrida li > :not(.n) {
+    grid-column: 2;
+  }
+
+  .n {
+    color: var(--tinta-3);
+  }
+
+  .corrida strong {
+    font-weight: 600;
+  }
+
+  .corrida li strong {
+    font-family: var(--mono);
+    font-size: 0.9375rem;
+    letter-spacing: -0.01em;
+  }
+
+  .quien {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--tinta-3);
+    font-size: var(--t-1);
+  }
+
+  /* El cuadro dice quién hace el paso: lila si es el modelo, gris si es código con horario */
+  .quien::before {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 2px;
+    background: var(--tinta-3);
+  }
+
+  .ia .quien {
+    color: var(--lila);
+  }
+
+  .ia .quien::before {
+    background: var(--lila);
+  }
+
+  .corrida li p {
+    max-width: 62ch;
+    margin-top: 0.2rem;
+    color: var(--tinta-2);
+    line-height: 1.5;
+  }
+
+  .persona {
+    padding: 0.9rem 1.25rem;
+    color: var(--tinta-2);
+    font-size: 0.9375rem;
+  }
+
+  .persona strong {
+    color: var(--tinta);
+  }
+
+  @media (max-width: 26rem) {
+    .datos div {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* En una columna las cifras van después de la ficha: primero qué es el sitio, luego cuánto se usa */
+  @media (max-width: 61.99rem) {
+    .vista {
+      display: contents;
+    }
+    .cifras,
+    .hecho {
+      order: 1;
+    }
+    .corrida {
+      order: 2;
+    }
+  }
+
+  @media (min-width: 62rem) {
+    .proyecto {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+      gap: 2rem clamp(1.5rem, 4vw, 3.5rem);
+    }
+    .corrida {
+      grid-column: 1 / -1;
+    }
+    /* A lo ancho cada paso es una fila: número, nombre, quién lo hace y qué hace */
+    .corrida li {
+      grid-template-columns: 1.5rem 8rem 15rem 1fr;
+      align-items: baseline;
+      column-gap: 1.25rem;
+    }
+    .corrida li > :not(.n) {
+      grid-column: auto;
+    }
+    .corrida li p {
+      margin-top: 0;
+    }
+  }
+</style>

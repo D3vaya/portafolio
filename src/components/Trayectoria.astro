@@ -1,0 +1,274 @@
+---
+import Seccion from "@/components/Seccion.astro"
+import Stack from "@/components/Stack.astro"
+import type { ItemStack } from "@/data/tecnologias"
+import { basics, work, education } from "@cv"
+import { careerYears, formatMonth } from "@/lib/time"
+
+const linkedin = basics.profiles.find((p) => p.network === "LinkedIn")!
+const years = careerYears(work)
+
+// Cada logo va en una placa del color de fondo con que fue hecho; blanco si no se indica otro
+const FONDO: Record<string, string> = { "Juegalo.com": "#102233", "Zenta Group": "#000" }
+const iniciales = (nombre: string) => nombre.replace(/[^\p{L}]/gu, "").slice(0, 2).toUpperCase()
+
+const filas = work.map((job) => ({
+  empresa: job.name.startsWith("[nbit]") ? "nbit" : job.name,
+  logo: job.image,
+  fondo: FONDO[job.name] ?? "#fff",
+  url: job.url,
+  cargo: job.position,
+  rubro: job.industry,
+  desde: formatMonth(job.startDate),
+  hasta: formatMonth(job.endDate),
+  actual: !job.endDate,
+}))
+
+// Todo con lo que he trabajado, agrupado. Es la misma lista de habilidades del CV.
+const stack: { nombre: string; ids: ItemStack[]; ademas?: string }[] = [
+  {
+    nombre: "Frontend",
+    ids: ["typescript", "javascript", "react", "nextjs", "astro", "angular", "vue", "svelte", "gatsby", "tailwind", "html", "css"],
+  },
+  {
+    nombre: "Backend",
+    ids: ["nodejs", "express", "java", "elixir", "phoenix", "go", "php", "laravel", "cakephp", "graphql"],
+  },
+  { nombre: "Datos", ids: ["postgresql", "mysql", "mongodb", "redis", "supabase", "firebase"] },
+  {
+    nombre: "IA aplicada",
+    ids: [["claude", "Claude Code"], "mcp"],
+    ademas: "Context engineering, hooks y skills, orquestación multi-agente, memoria y evals de agentes.",
+  },
+  { nombre: "Nube y oficio", ids: ["vercel", "gcp", "aws", "git", "github", "figma"] },
+]
+---
+
+<Seccion id="trayectoria" titulo="Trayectoria">
+  <p class="intro">
+    {years} años en producción. Empecé haciendo software a medida, pasé por telecomunicaciones, e-commerce, fintech y
+    juego regulado, entre frontend, backend y liderazgo de equipos. Hoy dirijo la ingeniería de Porteria, con la IA como foco.
+  </p>
+
+  <table>
+    <caption class="visually-hidden">Experiencia laboral, de la más reciente a la más antigua</caption>
+    <thead>
+      <tr>
+        <th scope="col">Período</th>
+        <th scope="col">Empresa</th>
+        <th scope="col">Cargo</th>
+        <th scope="col">Rubro</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        filas.map((f) => (
+          <tr class:list={[f.actual && "actual"]}>
+            <td class="periodo dato">
+              {f.desde} a {f.hasta}
+              {f.actual && <span class="estado">actual</span>}
+            </td>
+            <th scope="row">
+              <span class="empresa">
+                {f.logo ? (
+                  <span class="logo" style={`background:${f.fondo}`}>
+                    <img src={f.logo} alt="" loading="lazy" decoding="async" />
+                  </span>
+                ) : (
+                  <span class="logo sin-logo" aria-hidden="true">{iniciales(f.empresa)}</span>
+                )}
+                {f.url ? <a href={f.url}>{f.empresa}</a> : f.empresa}
+              </span>
+            </th>
+            <td>{f.cargo}</td>
+            <td class="rubro">{f.rubro}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+
+  <div class="pie">
+    <dl>
+      {
+        stack.map((s) => (
+          <div>
+            <dt>{s.nombre}</dt>
+            <dd>
+              <Stack ids={s.ids} />
+              {s.ademas && <p class="ademas">{s.ademas}</p>}
+            </dd>
+          </div>
+        ))
+      }
+      <div>
+        <dt>Estudios</dt>
+        <dd>{education.map((e) => `${e.area} (${e.institution})`).join("; ")}</dd>
+      </div>
+    </dl>
+    <ul class="enlaces">
+      <li><a href={linkedin.url} rel="me">Ver el detalle en LinkedIn</a></li>
+      <li><a href="/cv-juan-carlos-ayala.pdf" download>Descargar el CV en PDF</a></li>
+    </ul>
+  </div>
+</Seccion>
+
+<style>
+  .intro {
+    max-width: 66ch;
+    margin-top: 1.25rem;
+    color: var(--tinta-2);
+    font-size: var(--t1);
+    line-height: 1.5;
+  }
+
+  table {
+    width: 100%;
+    margin-top: clamp(2rem, 5vw, 3rem);
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  th,
+  td {
+    padding: 0.7rem 1.5rem 0.7rem 0;
+    border-bottom: 1px solid var(--linea);
+    text-align: left;
+    vertical-align: middle;
+    font-weight: 400;
+  }
+
+  thead th {
+    color: var(--tinta-3);
+    border-bottom-color: var(--linea-fuerte);
+  }
+
+  tbody th {
+    font-weight: 700;
+  }
+
+  .empresa {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  /* Placa del logo: mismo tamaño para todos, el logo entero adentro */
+  .logo {
+    flex: none;
+    display: grid;
+    /* Una celda de tamaño fijo, para que el logo se ajuste a ella y no al revés */
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    width: 5.25rem;
+    height: 2.75rem;
+    padding: 0.35rem 0.55rem;
+    border: 1px solid var(--linea);
+    border-radius: 0.4rem;
+    overflow: hidden;
+  }
+
+  .logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .sin-logo {
+    background: var(--superficie);
+    color: var(--tinta-3);
+    font-family: var(--mono);
+    font-size: var(--t-1);
+    font-weight: 600;
+  }
+
+  .periodo {
+    white-space: nowrap;
+    color: var(--tinta-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .periodo .estado {
+    margin-left: 0.75rem;
+  }
+
+  .rubro {
+    color: var(--tinta-2);
+  }
+
+  .pie {
+    display: grid;
+    gap: 1.75rem 3rem;
+    margin-top: clamp(2rem, 5vw, 3rem);
+    font-size: 0.9375rem;
+  }
+
+  dl {
+    display: grid;
+  }
+
+  dl div {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 0.5rem 1rem;
+    padding-block: 0.85rem;
+    border-top: 1px solid var(--linea);
+  }
+
+  dt {
+    color: var(--tinta-3);
+    /* Alinea el rótulo con la primera fila de logos */
+    line-height: 1.75rem;
+  }
+
+  .ademas {
+    max-width: 60ch;
+    margin-top: 0.6rem;
+    color: var(--tinta-2);
+  }
+
+  .enlaces {
+    display: grid;
+    gap: 0.5rem;
+    align-content: start;
+  }
+
+  @media (min-width: 62rem) {
+    .pie {
+      grid-template-columns: 1fr auto;
+      column-gap: 3rem;
+    }
+  }
+
+  /* En pantallas angostas cada empleo es un bloque: empresa, cargo, período y rubro */
+  @media (max-width: 46rem) {
+    table,
+    tbody,
+    tr,
+    th,
+    td {
+      display: block;
+    }
+    thead {
+      display: none;
+    }
+    tr {
+      display: grid;
+      gap: 0.1rem;
+      padding-block: 0.85rem;
+      border-bottom: 1px solid var(--linea);
+    }
+    tbody th,
+    td {
+      padding: 0;
+      border: 0;
+    }
+    tbody th {
+      order: -1;
+      margin-bottom: 0.4rem;
+    }
+    dl div {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

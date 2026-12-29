@@ -1,0 +1,472 @@
+---
+import { basics } from "@cv"
+import { proyectos } from "@/data/proyectos"
+
+const perfil = (red: string) => basics.profiles.find((p) => p.network === red)!
+
+const secciones = [
+  { href: "#proyectos", label: "Proyectos" },
+  { href: "#ia", label: "IA" },
+  { href: "#trayectoria", label: "Trayectoria" },
+  { href: "#codigo", label: "Código" },
+  { href: "#contacto", label: "Contacto" },
+]
+
+// La paleta de comandos reúne todo lo que se puede hacer en la página: ir, abrir y un par de acciones
+type Comando = { label: string; pista?: string; href?: string; accion?: "copiar" | "tema"; descarga?: boolean }
+const grupos: { nombre: string; comandos: Comando[] }[] = [
+  {
+    nombre: "Ir a",
+    comandos: [
+      { label: "Proyectos en producción", href: "#proyectos" },
+      { label: "IA aplicada", href: "#ia" },
+      { label: "Trayectoria", href: "#trayectoria" },
+      { label: "Código abierto", href: "#codigo" },
+      { label: "Contacto", href: "#contacto" },
+    ],
+  },
+  {
+    nombre: "Abrir",
+    comandos: [
+      ...proyectos.map((p) => ({ label: p.dominio, pista: `para ${p.verbo}`, href: p.url })),
+      { label: "GitHub", pista: `@${perfil("GitHub").username}`, href: perfil("GitHub").url },
+      { label: "LinkedIn", href: perfil("LinkedIn").url },
+      { label: "guias.jcayala.dev", pista: "guías de Claude Code y Git", href: "https://guias.jcayala.dev" },
+    ],
+  },
+  {
+    nombre: "Acciones",
+    comandos: [
+      { label: "Copiar mi correo", pista: basics.email, accion: "copiar" },
+      { label: "Descargar el CV en PDF", href: "/cv-juan-carlos-ayala.pdf", descarga: true },
+      { label: "Cambiar entre tema claro y oscuro", accion: "tema" },
+    ],
+  },
+]
+let n = 0
+---
+
+<header class="barra">
+  <div class="wrap fila">
+    <a class="inicio" href="/">jcayala.dev</a>
+    <nav aria-label="Secciones">
+      <ul>
+        {secciones.map((s) => <li><a href={s.href}>{s.label}</a></li>)}
+      </ul>
+    </nav>
+    <div class="acciones">
+      <button class="abrir" type="button" data-paleta-abrir hidden>
+        <span>Buscar o ir a…</span>
+        <kbd data-atajo>Ctrl K</kbd>
+      </button>
+      <button class="tema" type="button" data-tema-cambiar hidden aria-label="Cambiar entre tema claro y oscuro">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+          <path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<dialog class="paleta" aria-label="Paleta de comandos" data-paleta data-correo={basics.email}>
+  <div class="campo">
+    <input
+      type="text"
+      role="combobox"
+      aria-expanded="true"
+      aria-controls="paleta-lista"
+      aria-autocomplete="list"
+      aria-label="Buscar un comando"
+      placeholder="¿Qué quieres ver?"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <button class="cerrar" type="button" data-paleta-cerrar aria-label="Cerrar la paleta"><kbd>Esc</kbd></button>
+  </div>
+  <div class="lista" id="paleta-lista" role="listbox" aria-label="Comandos">
+    {
+      grupos.map((g) => (
+        <div class="grupo" role="group" aria-label={g.nombre}>
+          <p aria-hidden="true">{g.nombre}</p>
+          {g.comandos.map((c) => {
+            const id = `comando-${n++}`
+            const cuerpo = (
+              <>
+                <span class="label">{c.label}</span>
+                {c.pista && <span class="pista">{c.pista}</span>}
+              </>
+            )
+            return c.href ? (
+              <a class="comando" id={id} role="option" aria-selected="false" href={c.href} download={c.descarga}>
+                {cuerpo}
+              </a>
+            ) : (
+              <button class="comando" id={id} role="option" aria-selected="false" type="button" data-accion={c.accion}>
+                {cuerpo}
+              </button>
+            )
+          })}
+        </div>
+      ))
+    }
+  </div>
+  <p class="vacio" hidden>Nada coincide. Prueba con «proyectos», «github» o «correo».</p>
+  <p class="ayuda" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> moverse <kbd>Enter</kbd> elegir</p>
+</dialog>
+
+<script>
+  const raiz = document.documentElement
+
+  // Tema: sigue al sistema hasta que alguien elige; la elección se guarda
+  const temaActual = () => raiz.dataset.tema ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro")
+  const cambiarTema = () => {
+    const nuevo = temaActual() === "oscuro" ? "claro" : "oscuro"
+    raiz.dataset.tema = nuevo
+    try {
+      localStorage.setItem("tema", nuevo)
+    } catch {}
+  }
+  const botonTema = document.querySelector<HTMLButtonElement>("[data-tema-cambiar]")!
+  botonTema.hidden = false
+  botonTema.addEventListener("click", cambiarTema)
+
+  // Paleta de comandos
+  const paleta = document.querySelector<HTMLDialogElement>("[data-paleta]")!
+  const campo = paleta.querySelector<HTMLInputElement>("input")!
+  const comandos = [...paleta.querySelectorAll<HTMLElement>(".comando")]
+  const grupos = [...paleta.querySelectorAll<HTMLElement>(".grupo")]
+  const vacio = paleta.querySelector<HTMLElement>(".vacio")!
+  const abrir = document.querySelector<HTMLButtonElement>("[data-paleta-abrir]")!
+
+  const esMac = /Mac|iPhone|iPad/.test(navigator.userAgent)
+  abrir.querySelector("[data-atajo]")!.textContent = esMac ? "⌘K" : "Ctrl K"
+  abrir.hidden = false
+
+  // Sin tildes ni mayúsculas, para que «codigo» encuentre «Código»
+  const plano = (t: string) =>
+    t
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+
+  let activo: HTMLElement | undefined
+  const visibles = () => comandos.filter((c) => !c.hidden)
+  const activar = (c?: HTMLElement) => {
+    activo?.setAttribute("aria-selected", "false")
+    activo = c
+    if (!c) return campo.removeAttribute("aria-activedescendant")
+    c.setAttribute("aria-selected", "true")
+    campo.setAttribute("aria-activedescendant", c.id)
+    c.scrollIntoView({ block: "nearest" })
+  }
+  const filtrar = () => {
+    const q = plano(campo.value.trim())
+    for (const c of comandos) c.hidden = !plano(c.textContent ?? "").includes(q)
+    for (const g of grupos) g.hidden = !g.querySelector(".comando:not([hidden])")
+    const lista = visibles()
+    vacio.hidden = lista.length > 0
+    activar(lista[0])
+  }
+  const mostrar = () => {
+    if (paleta.open) return
+    campo.value = ""
+    paleta.showModal()
+    filtrar()
+  }
+
+  abrir.addEventListener("click", mostrar)
+  paleta.querySelector("[data-paleta-cerrar]")!.addEventListener("click", () => paleta.close())
+  campo.addEventListener("input", filtrar)
+  campo.addEventListener("keydown", (e) => {
+    const lista = visibles()
+    const i = activo ? lista.indexOf(activo) : -1
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault()
+      if (lista.length) activar(lista[(i + (e.key === "ArrowDown" ? 1 : -1) + lista.length) % lista.length])
+    } else if (e.key === "Enter") {
+      e.preventDefault()
+      activo?.click()
+    }
+  })
+
+  for (const c of comandos) {
+    c.addEventListener("pointermove", () => c !== activo && activar(c))
+    c.addEventListener("click", async () => {
+      if (c.dataset.accion === "tema") return cambiarTema()
+      if (c.dataset.accion === "copiar") {
+        const label = c.querySelector<HTMLElement>(".label")!
+        const antes = label.textContent
+        try {
+          await navigator.clipboard.writeText(paleta.dataset.correo!)
+          label.textContent = "Correo copiado"
+        } catch {
+          label.textContent = "No se pudo copiar: el correo está al final de la página"
+        }
+        return setTimeout(() => {
+          label.textContent = antes
+          paleta.close()
+        }, 1100)
+      }
+      paleta.close()
+    })
+  }
+
+  // Un clic fuera del cuadro cierra la paleta
+  paleta.addEventListener("click", (e) => e.target === paleta && paleta.close())
+
+  addEventListener("keydown", (e) => {
+    const escribiendo = e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault()
+      paleta.open ? paleta.close() : mostrar()
+    } else if (e.key === "/" && !escribiendo && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault()
+      mostrar()
+    }
+  })
+</script>
+
+<style>
+  .barra {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    height: var(--barra);
+    border-bottom: 1px solid var(--linea);
+    background: color-mix(in srgb, var(--fondo) 82%, transparent);
+    backdrop-filter: blur(12px) saturate(1.4);
+  }
+
+  .fila {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    height: 100%;
+  }
+
+  .inicio {
+    font-family: var(--mono);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+
+  nav ul {
+    display: flex;
+    gap: 1.5rem;
+    font-size: 0.9375rem;
+  }
+
+  nav a {
+    color: var(--tinta-2);
+    text-decoration: none;
+  }
+
+  nav a:hover {
+    color: var(--tinta);
+  }
+
+  .acciones {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
+
+  .abrir {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    height: 2.25rem;
+    padding: 0 0.5rem 0 0.75rem;
+    border: 1px solid var(--linea-fuerte);
+    border-radius: 0.5rem;
+    background: var(--superficie);
+    color: var(--tinta-3);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  .abrir:hover {
+    border-color: var(--tinta);
+    color: var(--tinta);
+  }
+
+  kbd {
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--linea-fuerte);
+    border-radius: 0.3rem;
+    background: var(--relieve);
+    color: var(--tinta-2);
+    font-family: var(--mono);
+    font-size: var(--t-2);
+    white-space: nowrap;
+  }
+
+  .tema {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background: none;
+    color: var(--tinta-2);
+    cursor: pointer;
+  }
+
+  .tema:hover {
+    border-color: var(--linea-fuerte);
+    color: var(--tinta);
+  }
+
+  .paleta {
+    width: min(36rem, calc(100vw - 1.5rem));
+    max-height: min(32rem, calc(100dvh - 6rem));
+    margin-top: clamp(1rem, 12vh, 7rem);
+    padding: 0;
+    border: 1px solid var(--linea-fuerte);
+    border-radius: var(--radio);
+    background: var(--superficie);
+    color: var(--tinta);
+    box-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+    overflow: hidden;
+  }
+
+  .paleta[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .paleta::backdrop {
+    background: color-mix(in srgb, var(--fondo) 70%, transparent);
+    backdrop-filter: blur(3px);
+  }
+
+  .campo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.25rem 0.85rem 0.25rem 1.1rem;
+    border-bottom: 1px solid var(--linea);
+  }
+
+  .campo input {
+    flex: 1;
+    min-width: 0;
+    height: 3rem;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--tinta);
+    font: inherit;
+  }
+
+  .cerrar {
+    padding: 0.35rem;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .campo input::placeholder {
+    color: var(--tinta-3);
+  }
+
+  .lista {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.5rem;
+  }
+
+  .grupo p {
+    padding: 0.6rem 0.6rem 0.3rem;
+    color: var(--tinta-3);
+    font-size: var(--t-1);
+  }
+
+  .comando {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    width: 100%;
+    padding: 0.55rem 0.6rem;
+    border: 0;
+    border-radius: 0.45rem;
+    background: none;
+    color: var(--tinta);
+    font-size: 0.9375rem;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .comando[hidden],
+  .grupo[hidden] {
+    display: none;
+  }
+
+  /* El comando elegido: con teclado o con el puntero es el mismo */
+  .comando[aria-selected="true"] {
+    background: var(--tinta);
+    color: var(--fondo);
+  }
+
+  .pista {
+    margin-left: auto;
+    color: var(--tinta-3);
+    font-family: var(--mono);
+    font-size: var(--t-1);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .comando[aria-selected="true"] .pista {
+    color: inherit;
+    opacity: 0.7;
+  }
+
+  .vacio {
+    padding: 1.5rem 1.1rem;
+    color: var(--tinta-2);
+    font-size: 0.9375rem;
+  }
+
+  .ayuda {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 1.1rem;
+    border-top: 1px solid var(--linea);
+    color: var(--tinta-3);
+    font-size: var(--t-1);
+  }
+
+  .ayuda kbd:nth-of-type(3) {
+    margin-left: 0.75rem;
+  }
+
+  @media (max-width: 58rem) {
+    nav {
+      display: none;
+    }
+  }
+
+  @media (max-width: 26rem) {
+    .abrir {
+      gap: 0.75rem;
+    }
+    .abrir kbd {
+      display: none;
+    }
+  }
+
+  @media (hover: none) {
+    .ayuda {
+      display: none;
+    }
+  }
+</style>

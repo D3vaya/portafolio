@@ -1,0 +1,402 @@
+---
+// El calendario de contribuciones de GitHub del último año, dibujado con los datos
+// que guarda scripts/fetch-contributions.mjs: un cuadro por día, más oscuro cuanto más actividad.
+import datos from "@/data/contribuciones.json"
+
+type Dia = { fecha: string; nivel: number; n: number; col: number; fila: number }
+
+const DIA_MS = 86_400_000
+const utc = (fecha: string) => new Date(`${fecha}T00:00:00Z`)
+
+// Columnas por semana, de domingo a sábado, igual que en el perfil de GitHub
+const primero = utc(datos.dias[0][0] as string)
+const inicio = primero.getTime() - primero.getUTCDay() * DIA_MS
+const dias: Dia[] = datos.dias.map(([fecha, nivel, n]) => {
+  const d = utc(fecha as string)
+  return { fecha: fecha as string, nivel: nivel as number, n: n as number, col: Math.floor((d.getTime() - inicio) / (7 * DIA_MS)), fila: d.getUTCDay() }
+})
+const semanas = dias.at(-1)!.col + 1
+
+// Geometría, en unidades del viewBox
+const LADO = 11
+const PASO = 14
+const IZQ = 30
+const ARRIBA = 18
+const ancho = IZQ + semanas * PASO - (PASO - LADO)
+const alto = ARRIBA + 7 * PASO - (PASO - LADO)
+
+// Un rótulo donde empieza cada mes; se omite si el siguiente quedaría encima
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+const cambios: { col: number; mes: number }[] = []
+for (let col = 0; col < semanas; col++) {
+  const mes = utc(dias.find((d) => d.col === col)!.fecha).getUTCMonth()
+  if (cambios.at(-1)?.mes !== mes) cambios.push({ col, mes })
+}
+const rotulos = cambios.filter((c, i) => (cambios[i + 1]?.col ?? semanas + 2) - c.col >= 3)
+
+const numero = (n: number) => n.toLocaleString("es-CL")
+const largo = (fecha: string) => utc(fecha).toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+
+// Cifras que salen de los mismos datos
+const activos = dias.filter((d) => d.n > 0).length
+let racha = 0
+let corrida = 0
+for (const d of dias) {
+  corrida = d.n > 0 ? corrida + 1 : 0
+  racha = Math.max(racha, corrida)
+}
+const cifras = [
+  { valor: numero(datos.total), nombre: "contribuciones en el último año" },
+  { valor: numero(activos), nombre: `días con actividad, de ${dias.length}` },
+  { valor: numero(racha), nombre: "días seguidos en la racha más larga" },
+]
+
+// La misma información por mes, para leerla sin el gráfico
+const porMes = new Map<string, { n: number; activos: number }>()
+for (const d of dias) {
+  const clave = d.fecha.slice(0, 7)
+  const m = porMes.get(clave) ?? { n: 0, activos: 0 }
+  porMes.set(clave, { n: m.n + d.n, activos: m.activos + (d.n > 0 ? 1 : 0) })
+}
+const meses = [...porMes].map(([clave, m]) => ({
+  nombre: utc(`${clave}-01`).toLocaleDateString("es-CL", { month: "long", year: "numeric", timeZone: "UTC" }),
+  ...m,
+}))
+
+const perfil = `https://github.com/${datos.usuario}`
+---
+
+<div class="actividad">
+  <h3>Actividad en GitHub</h3>
+
+  <dl class="cifras">
+    {
+      cifras.map((c) => (
+        <div>
+          <dt>{c.nombre}</dt>
+          <dd>{c.valor}</dd>
+        </div>
+      ))
+    }
+  </dl>
+
+  <figure class="calendario" data-calendario>
+    <div class="carril">
+      <svg
+        viewBox={`0 0 ${ancho} ${alto}`}
+        width={ancho}
+        height={alto}
+        role="img"
+        aria-label={`Calendario de contribuciones en GitHub: ${numero(datos.total)} en el último año, con actividad en ${activos} de ${dias.length} días. El detalle por mes está en la tabla que sigue.`}
+      >
+        <g class="eje" aria-hidden="true">
+          {rotulos.map((r) => <text x={IZQ + r.col * PASO} y="10">{MESES[r.mes]}</text>)}
+          {[["lun", 1], ["mié", 3], ["vie", 5]].map(([dia, fila]) => (
+            <text x="0" y={ARRIBA + (fila as number) * PASO + 9}>{dia}</text>
+          ))}
+        </g>
+        {
+          dias.map((d) => (
+            <rect
+              class={`n${d.nivel}`}
+              x={IZQ + d.col * PASO}
+              y={ARRIBA + d.fila * PASO}
+              width={LADO}
+              height={LADO}
+              rx="2.5"
+              data-f={d.fecha}
+              data-n={d.n}
+            />
+          ))
+        }
+      </svg>
+    </div>
+    <p class="globo" role="presentation" hidden></p>
+    <figcaption>
+      <p>
+        Datos públicos de <a href={perfil}>github.com/{datos.usuario}</a> al {largo(datos.actualizado)}.
+      </p>
+      <p class="leyenda" aria-hidden="true">
+        Menos
+        {[0, 1, 2, 3, 4].map((n) => <span class={`n${n}`} />)}
+        Más
+      </p>
+    </figcaption>
+  </figure>
+
+  <details>
+    <summary>Ver las contribuciones por mes</summary>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Mes</th>
+          <th scope="col" class="num">Contribuciones</th>
+          <th scope="col" class="num">Días con actividad</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          meses.map((m) => (
+            <tr>
+              <th scope="row">{m.nombre}</th>
+              <td class="num">{numero(m.n)}</td>
+              <td class="num">{m.activos}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </details>
+</div>
+
+<script>
+  // Al pasar por un día (o tocarlo) se muestra su fecha y cuánto hubo
+  const figura = document.querySelector<HTMLElement>("[data-calendario]")
+  if (figura) {
+    const globo = figura.querySelector<HTMLElement>(".globo")!
+    const fecha = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+
+    const mostrar = (celda: SVGRectElement) => {
+      const n = Number(celda.dataset.n)
+      const cuanto = n === 0 ? "Sin contribuciones" : n === 1 ? "1 contribución" : `${n.toLocaleString("es-CL")} contribuciones`
+      globo.textContent = `${cuanto} el ${fecha.format(new Date(`${celda.dataset.f}T00:00:00Z`))}`
+      globo.hidden = false
+      // Centrado sobre el día, sin salirse del cuadro
+      const marco = figura.getBoundingClientRect()
+      const c = celda.getBoundingClientRect()
+      const mitad = globo.offsetWidth / 2
+      const x = Math.min(Math.max(c.left + c.width / 2 - marco.left, mitad + 6), marco.width - mitad - 6)
+      globo.style.left = `${x}px`
+      globo.style.top = `${c.top - marco.top}px`
+    }
+    const ocultar = () => (globo.hidden = true)
+
+    const alApuntar = (e: PointerEvent) => {
+      const celda = e.target instanceof SVGRectElement && e.target.dataset.f ? e.target : null
+      celda ? mostrar(celda) : ocultar()
+    }
+    figura.addEventListener("pointermove", alApuntar)
+    figura.addEventListener("pointerdown", alApuntar)
+    figura.addEventListener("pointerleave", ocultar)
+    figura.querySelector(".carril")!.addEventListener("scroll", ocultar, { passive: true })
+  }
+</script>
+
+<style>
+  .actividad {
+    /* Una sola tinta, de clara a intensa: cuánta actividad hubo ese día */
+    --n0: color-mix(in srgb, var(--tinta) 8%, var(--superficie));
+    --n1: color-mix(in srgb, var(--verde) 38%, var(--superficie));
+    --n2: color-mix(in srgb, var(--verde) 58%, var(--superficie));
+    --n3: color-mix(in srgb, var(--verde) 79%, var(--superficie));
+    --n4: var(--verde);
+    margin-top: clamp(2rem, 5vw, 3rem);
+  }
+
+  h3 {
+    color: var(--tinta-3);
+    font-family: var(--sans);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
+
+  .cifras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 3rem;
+    margin-top: 0.9rem;
+  }
+
+  /* En el HTML va primero el nombre; a la vista, primero la cifra */
+  .cifras div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+  }
+
+  .cifras dd {
+    font-family: var(--mono);
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cifras dt {
+    margin-top: 0.35rem;
+    color: var(--tinta-2);
+    font-size: 0.9375rem;
+  }
+
+  .calendario {
+    position: relative;
+    margin-top: 1.5rem;
+    border: 1px solid var(--linea);
+    border-radius: var(--radio);
+    background: var(--superficie);
+  }
+
+  /* En pantallas angostas el año no cabe: el carril se desliza y parte por lo más reciente */
+  .carril {
+    direction: rtl;
+    overflow-x: auto;
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+    padding-bottom: 0.9rem;
+  }
+
+  svg {
+    direction: ltr;
+    display: block;
+    width: 100%;
+    min-width: 44rem;
+    height: auto;
+  }
+
+  .eje text {
+    fill: var(--tinta-3);
+    font-family: var(--mono);
+    font-size: 10px;
+  }
+
+  rect {
+    stroke: transparent;
+    stroke-width: 1.5;
+  }
+
+  rect:hover {
+    stroke: var(--tinta);
+  }
+
+  .n0 {
+    fill: var(--n0);
+    background: var(--n0);
+  }
+  .n1 {
+    fill: var(--n1);
+    background: var(--n1);
+  }
+  .n2 {
+    fill: var(--n2);
+    background: var(--n2);
+  }
+  .n3 {
+    fill: var(--n3);
+    background: var(--n3);
+  }
+  .n4 {
+    fill: var(--n4);
+    background: var(--n4);
+  }
+
+  .globo {
+    position: absolute;
+    z-index: 1;
+    translate: -50% calc(-100% - 8px);
+    padding: 0.3rem 0.6rem;
+    border-radius: 0.4rem;
+    background: var(--tinta);
+    color: var(--fondo);
+    font-size: var(--t-1);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding: 0.75rem clamp(1rem, 2.5vw, 1.5rem);
+    border-top: 1px solid var(--linea);
+    color: var(--tinta-3);
+    font-size: var(--t-1);
+  }
+
+  .leyenda {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .leyenda span {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 0.15rem;
+  }
+
+  .leyenda span:first-child {
+    margin-left: 0.25rem;
+  }
+
+  .leyenda span:last-child {
+    margin-right: 0.25rem;
+  }
+
+  details {
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+  }
+
+  summary {
+    width: max-content;
+    max-width: 100%;
+    color: var(--tinta-2);
+    cursor: pointer;
+  }
+
+  summary:hover {
+    color: var(--tinta);
+  }
+
+  table {
+    width: 100%;
+    max-width: 34rem;
+    margin-top: 0.75rem;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 0.45rem 1.5rem 0.45rem 0;
+    border-bottom: 1px solid var(--linea);
+    text-align: left;
+    font-weight: 400;
+  }
+
+  thead th {
+    color: var(--tinta-3);
+    border-bottom-color: var(--linea-fuerte);
+  }
+
+  .num {
+    padding-right: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* En pantallas angostas las tres cifras siguen en una fila */
+  @media (max-width: 40rem) {
+    .cifras {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .cifras dd {
+      font-size: 1.5rem;
+    }
+    .cifras dt {
+      font-size: var(--t-1);
+      line-height: 1.4;
+    }
+  }
+
+  @media (forced-colors: active) {
+    rect,
+    .leyenda span {
+      forced-color-adjust: none;
+    }
+  }
+</style>

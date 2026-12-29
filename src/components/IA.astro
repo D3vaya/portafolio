@@ -1,0 +1,353 @@
+---
+import Seccion from "@/components/Seccion.astro"
+import { certificates } from "@cv"
+
+// Las piezas de un harness, agrupadas por lo que le dan al modelo
+const sabe = [
+  { nombre: "Contexto", detalle: "Qué entra en la ventana del modelo, en qué orden y qué se queda fuera." },
+  { nombre: "Memoria", detalle: "Lo que el agente conserva entre una sesión y la siguiente." },
+  { nombre: "Skills", detalle: "Conocimiento que se carga solo cuando la tarea lo pide." },
+]
+const puede = [
+  { nombre: "Herramientas", detalle: "Servidores MCP que lo conectan con sistemas reales." },
+  { nombre: "Hooks", detalle: "Reglas que corren siempre, las siga o no el modelo." },
+  { nombre: "Subagentes", detalle: "Tareas repartidas entre varios agentes que trabajan a la vez." },
+]
+
+// Dónde se ve este trabajo
+const usos: { nombre: string; url?: string; detalle: string }[] = [
+  {
+    nombre: "carca.news",
+    url: "#news",
+    detalle:
+      "Un diario que se publica solo. Dos veces al día Claude Code corre como tarea programada: extrae los datos de cada fuente, decide con reglas escritas si la nota se publica, la escribe y la traduce a cuatro idiomas.",
+  },
+  {
+    nombre: "Porteria",
+    url: "https://porteria.com/",
+    detalle: "Alertas inteligentes en la operación de las porterías y un chat para que cada cliente arme sus propios KPIs.",
+  },
+  {
+    nombre: "guias.jcayala.dev",
+    url: "https://guias.jcayala.dev",
+    detalle: "Una guía de Claude Code con animaciones: permisos, memoria, caché, subagentes y equipos de agentes.",
+  },
+  {
+    nombre: "Revisión entre agentes",
+    detalle:
+      "En los sitios de Carcassonne, antes de subir un cambio dos agentes buscan fallas en el código y un tercero decide cuáles son reales.",
+  },
+]
+
+const claude = certificates.filter((c) => c.issuer.includes("Anthropic"))
+---
+
+<Seccion id="ia" titulo="IA aplicada">
+  <p class="intro">
+    Es en lo que trabajo hoy. Un modelo por sí solo no es un producto: lo vuelve confiable todo lo que lo rodea, y a eso
+    se le llama harness. Diseño esa parte, sobre todo con Claude Code.
+  </p>
+
+  <div class="harness" role="group" aria-label="Las piezas de un harness alrededor del modelo">
+    <div class="lado sabe">
+      <h3>Lo que el agente sabe</h3>
+      <ul>
+        {sabe.map((n) => (
+          <li class="nodo">
+            <strong>{n.nombre}</strong>
+            <span>{n.detalle}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="centro">
+      <div class="modelo">
+        <strong>Modelo</strong>
+        <span>razona y decide el siguiente paso</span>
+      </div>
+      <div class="evals nodo">
+        <strong>Evals</strong>
+        <span>Pruebas que miden si el agente hace lo que debe.</span>
+      </div>
+    </div>
+
+    <div class="lado puede">
+      <h3>Lo que el agente puede hacer</h3>
+      <ul>
+        {puede.map((n) => (
+          <li class="nodo">
+            <strong>{n.nombre}</strong>
+            <span>{n.detalle}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+
+  <div class="pie">
+    <div>
+      <h3>Dónde lo aplico</h3>
+      <ul class="usos">
+        {usos.map((u) => (
+          <li>
+            {u.url ? (
+              <a class="dato" href={u.url}>
+                {u.nombre}
+              </a>
+            ) : (
+              <span class="dato sin-enlace">{u.nombre}</span>
+            )}
+            <p>{u.detalle}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div>
+      <h3>Certificaciones</h3>
+      <ul class="usos">
+        {claude.map((c) => (
+          <li>
+            <a class="dato" href={c.url}>{c.name}</a>
+            <p>{c.issuer}, {new Date(`${c.date}T00:00:00`).toLocaleDateString("es-CL", { month: "long", year: "numeric" })}.</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</Seccion>
+
+<style>
+  .intro {
+    max-width: 62ch;
+    margin-top: 1.25rem;
+    color: var(--tinta-2);
+    font-size: var(--t1);
+    line-height: 1.5;
+  }
+
+  h3 {
+    color: var(--tinta-3);
+    font-family: var(--sans);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
+
+  /* El diagrama: dos columnas de piezas conectadas al modelo, que queda al centro */
+  .harness {
+    --hilo: color-mix(in srgb, var(--lila) 55%, transparent);
+    display: grid;
+    gap: 1.5rem;
+    margin-top: clamp(2rem, 5vw, 3.25rem);
+  }
+
+  .lado ul {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  .nodo {
+    position: relative;
+    display: grid;
+    gap: 0.2rem;
+    align-content: center;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--linea-fuerte);
+    border-radius: 0.6rem;
+    background: var(--superficie);
+  }
+
+  .nodo strong,
+  .modelo strong {
+    font-family: var(--mono);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .nodo span {
+    color: var(--tinta-2);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  /* En una columna el modelo va primero: es de lo que cuelga todo lo demás */
+  .centro {
+    display: grid;
+    gap: 0.75rem;
+    order: -1;
+  }
+
+  .modelo {
+    position: relative;
+    display: grid;
+    gap: 0.15rem;
+    place-items: center;
+    padding: 1.5rem 1rem;
+    border: 1px solid var(--lila);
+    border-radius: 0.6rem;
+    background: var(--lila-suave);
+    text-align: center;
+  }
+
+  .modelo strong {
+    color: var(--lila);
+    font-size: var(--t1);
+  }
+
+  .modelo span {
+    color: var(--tinta-2);
+    font-size: 0.9375rem;
+  }
+
+  .pie {
+    display: grid;
+    gap: 2.5rem clamp(2rem, 6vw, 5rem);
+    margin-top: clamp(2.5rem, 6vw, 4rem);
+  }
+
+  .usos {
+    margin-top: 0.75rem;
+    border-top: 1px solid var(--linea);
+  }
+
+  .usos li {
+    display: grid;
+    gap: 0.2rem 1.5rem;
+    padding-block: 0.85rem;
+    border-bottom: 1px solid var(--linea);
+  }
+
+  .usos a,
+  .sin-enlace {
+    font-weight: 600;
+    font-size: 0.875rem;
+  }
+
+  .usos p {
+    color: var(--tinta-2);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  @media (min-width: 40rem) {
+    .usos li {
+      grid-template-columns: 11.5rem 1fr;
+      align-items: baseline;
+    }
+  }
+
+  @media (min-width: 62rem) {
+    .pie {
+      grid-template-columns: 7fr 5fr;
+    }
+    .pie > div:last-child .usos li {
+      grid-template-columns: 1fr;
+    }
+
+    .harness {
+      --hueco: clamp(2rem, 4.5vw, 4rem);
+      grid-template-columns: 1fr minmax(13rem, 0.72fr) 1fr;
+      gap: 0 var(--hueco);
+      align-items: stretch;
+    }
+
+    .lado {
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .lado ul {
+      grid-auto-rows: 1fr;
+      align-content: stretch;
+    }
+
+    /* Cada pieza saca un hilo hacia el centro; un riel vertical los junta */
+    .lado .nodo::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: calc(var(--hueco) / 2);
+      border-top: 1px solid var(--hilo);
+    }
+
+    .sabe .nodo::after {
+      left: 100%;
+    }
+
+    .puede .nodo::after {
+      right: 100%;
+    }
+
+    .lado ul {
+      position: relative;
+    }
+
+    .lado ul::after {
+      content: "";
+      position: absolute;
+      /* Del centro de la primera pieza al centro de la última: son tres filas iguales */
+      top: calc((100% - 1.5rem) / 6);
+      bottom: calc((100% - 1.5rem) / 6);
+      border-left: 1px solid var(--hilo);
+    }
+
+    .sabe ul::after {
+      left: calc(100% + var(--hueco) / 2);
+    }
+
+    .puede ul::after {
+      right: calc(100% + var(--hueco) / 2);
+    }
+
+    /* El modelo queda a la altura de la pieza del medio de cada lado; las evals cuelgan de él */
+    .centro {
+      order: 0;
+      gap: 0;
+      grid-template-rows: 1fr auto 1fr;
+      /* Alineado con las listas, no con sus títulos */
+      padding-top: calc(0.9375rem * 1.4 + 0.75rem);
+    }
+
+    .modelo {
+      grid-row: 2;
+    }
+
+    .evals {
+      grid-row: 3;
+      align-self: start;
+      margin-top: 1.5rem;
+    }
+
+    /* El modelo se une a los dos rieles */
+    .modelo::before,
+    .modelo::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: calc(var(--hueco) / 2);
+      border-top: 1px solid var(--hilo);
+    }
+
+    .modelo::before {
+      right: 100%;
+    }
+
+    .modelo::after {
+      left: 100%;
+    }
+
+    /* Las evals cuelgan del modelo */
+    .evals::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 100%;
+      height: 1.5rem;
+      border-left: 1px solid var(--hilo);
+    }
+  }
+</style>
